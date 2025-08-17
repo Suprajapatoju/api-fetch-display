@@ -1,0 +1,571 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PokéDex - Explore Pokémon</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#4F46E5',
+                        secondary: '#64748B',
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-slate-50 font-inter">
+    <!-- @COMPONENT: Header [navigation and title] -->
+    <header class="bg-white shadow-sm border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-primary rounded-lg p-2">
+                        <i class="fas fa-dragon text-white text-xl" aria-hidden="true"></i>
+                    </div>
+                    <h1 class="text-2xl font-bold text-slate-900">PokéDex</h1>
+                </div>
+                <nav class="hidden md:flex items-center space-x-6">
+                    <a href="#" class="text-slate-600 hover:text-primary transition-colors font-medium">Home</a>
+                    <a href="#" class="text-slate-600 hover:text-primary transition-colors font-medium">Types</a>
+                    <a href="#" class="text-slate-600 hover:text-primary transition-colors font-medium">About</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- @COMPONENT: SearchAndFilters [search input and filter controls] -->
+        <div class="mb-8">
+            <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+                <div class="flex-1 max-w-md">
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-search text-slate-400" aria-hidden="true"></i>
+                        </div>
+                        <input 
+                            type="text" 
+                            placeholder="Search Pokémon..." 
+                            class="block w-full pl-10 pr-3 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary transition-colors"
+                            data-implementation="Should filter Pokémon list on input"
+                            data-mock="true"
+                            aria-label="Search Pokémon"
+                        >
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <select class="px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary bg-white min-w-[120px]" data-implementation="Filter by Pokémon type">
+                        <option data-mock="true">All Types</option>
+                        <option data-mock="true">Fire</option>
+                        <option data-mock="true">Water</option>
+                        <option data-mock="true">Grass</option>
+                        <option data-mock="true">Electric</option>
+                    </select>
+                    <button class="px-4 py-3 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg transition-colors flex items-center gap-2" data-implementation="Toggle grid/list view">
+                        <i class="fas fa-th-large" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: SearchAndFilters -->
+
+        <!-- @STATE: isLoading:boolean = false, error:string = null, pokemonList:Array = [] -->
+        
+        <!-- @COMPONENT: LoadingState [shown when fetching data] -->
+        <div class="hidden" data-implementation="Show when isLoading = true">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+                <!-- @MAP: Array(8).fill(0).map((_, index) => ( -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 animate-pulse">
+                    <div class="flex justify-center mb-4">
+                        <div class="w-24 h-24 bg-slate-200 rounded-full"></div>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="h-4 bg-slate-200 rounded w-3/4 mx-auto"></div>
+                        <div class="h-3 bg-slate-200 rounded w-1/2 mx-auto"></div>
+                        <div class="flex justify-center gap-2">
+                            <div class="h-6 bg-slate-200 rounded-full w-16"></div>
+                            <div class="h-6 bg-slate-200 rounded-full w-16"></div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_MAP )) -->
+            </div>
+        </div>
+        <!-- @END_COMPONENT: LoadingState -->
+
+        <!-- @COMPONENT: ErrorState [shown when error occurs] -->
+        <div class="hidden" data-implementation="Show when error exists">
+            <div class="text-center py-12">
+                <div class="bg-red-50 rounded-full p-4 w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+                    <i class="fas fa-exclamation-triangle text-red-500 text-xl" aria-hidden="true"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-slate-900 mb-2">Oops! Something went wrong</h3>
+                <p class="text-slate-600 mb-6" data-bind="error">Failed to fetch Pokémon data. Please try again.</p>
+                <button class="bg-primary hover:bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium transition-colors" data-event="click:retryFetch">
+                    <i class="fas fa-redo-alt mr-2" aria-hidden="true"></i>
+                    Try Again
+                </button>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: ErrorState -->
+
+        <!-- @COMPONENT: PokemonGrid [main data display] -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+            <!-- @MAP: pokemonList.map(pokemon => ( -->
+            
+            <!-- Pokemon Card 1 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer group">
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-xs font-medium text-slate-500" data-bind="pokemon.id">#001</span>
+                        <button class="opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-red-500">
+                            <i class="far fa-heart" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="text-center mb-4">
+                        <!-- A cute Bulbasaur Pokémon character with green body and plant bulb on back -->
+                        <img src="https://images.unsplash.com/photo-1542273917363-3b1817f69a2d?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=200&h=200" 
+                             alt="Bulbasaur" 
+                             class="w-24 h-24 mx-auto rounded-full object-cover bg-green-50" 
+                             data-bind="pokemon.sprite"
+                             data-mock-image="true">
+                    </div>
+                    <div class="text-center">
+                        <h3 class="font-semibold text-lg text-slate-900 mb-1" data-bind="pokemon.name" data-mock="true">Bulbasaur</h3>
+                        <p class="text-sm text-slate-600 mb-3" data-bind="pokemon.height + 'm, ' + pokemon.weight + 'kg'" data-mock="true">0.7m, 6.9kg</p>
+                        <div class="flex justify-center gap-2 mb-4">
+                            <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-medium" data-bind="pokemon.types[0]" data-mock="true">Grass</span>
+                            <span class="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-xs font-medium" data-bind="pokemon.types[1]" data-mock="true">Poison</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div>
+                                <div class="text-xs text-slate-500">HP</div>
+                                <div class="font-semibold text-slate-900" data-bind="pokemon.stats.hp" data-mock="true">45</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">ATK</div>
+                                <div class="font-semibold text-slate-900" data-bind="pokemon.stats.attack" data-mock="true">49</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">DEF</div>
+                                <div class="font-semibold text-slate-900" data-bind="pokemon.stats.defense" data-mock="true">49</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pokemon Card 2 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer group">
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-xs font-medium text-slate-500" data-mock="true">#004</span>
+                        <button class="opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-red-500">
+                            <i class="far fa-heart" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="text-center mb-4">
+                        <!-- A vibrant orange Charmander Pokémon character with flame on tail -->
+                        <img src="https://images.unsplash.com/photo-1574169208507-84376144848b?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=200&h=200" 
+                             alt="Charmander" 
+                             class="w-24 h-24 mx-auto rounded-full object-cover bg-red-50"
+                             data-mock-image="true">
+                    </div>
+                    <div class="text-center">
+                        <h3 class="font-semibold text-lg text-slate-900 mb-1" data-mock="true">Charmander</h3>
+                        <p class="text-sm text-slate-600 mb-3" data-mock="true">0.6m, 8.5kg</p>
+                        <div class="flex justify-center gap-2 mb-4">
+                            <span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-xs font-medium" data-mock="true">Fire</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div>
+                                <div class="text-xs text-slate-500">HP</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">39</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">ATK</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">52</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">DEF</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">43</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pokemon Card 3 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer group">
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-xs font-medium text-slate-500" data-mock="true">#007</span>
+                        <button class="opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-red-500">
+                            <i class="far fa-heart" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="text-center mb-4">
+                        <!-- A blue Squirtle Pokémon character with turtle shell -->
+                        <img src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=200&h=200" 
+                             alt="Squirtle" 
+                             class="w-24 h-24 mx-auto rounded-full object-cover bg-blue-50"
+                             data-mock-image="true">
+                    </div>
+                    <div class="text-center">
+                        <h3 class="font-semibold text-lg text-slate-900 mb-1" data-mock="true">Squirtle</h3>
+                        <p class="text-sm text-slate-600 mb-3" data-mock="true">0.5m, 9.0kg</p>
+                        <div class="flex justify-center gap-2 mb-4">
+                            <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-medium" data-mock="true">Water</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div>
+                                <div class="text-xs text-slate-500">HP</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">44</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">ATK</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">48</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">DEF</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">65</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pokemon Card 4 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer group">
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-xs font-medium text-slate-500" data-mock="true">#025</span>
+                        <button class="opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-red-500">
+                            <i class="fas fa-heart text-red-500" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="text-center mb-4">
+                        <!-- A yellow Pikachu Pokémon character with red cheeks and lightning bolt tail -->
+                        <img src="https://images.unsplash.com/photo-1606041008023-472dfb5e530f?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=200&h=200" 
+                             alt="Pikachu" 
+                             class="w-24 h-24 mx-auto rounded-full object-cover bg-yellow-50"
+                             data-mock-image="true">
+                    </div>
+                    <div class="text-center">
+                        <h3 class="font-semibold text-lg text-slate-900 mb-1" data-mock="true">Pikachu</h3>
+                        <p class="text-sm text-slate-600 mb-3" data-mock="true">0.4m, 6.0kg</p>
+                        <div class="flex justify-center gap-2 mb-4">
+                            <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-xs font-medium" data-mock="true">Electric</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div>
+                                <div class="text-xs text-slate-500">HP</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">35</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">ATK</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">55</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">DEF</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">40</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pokemon Card 5 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer group">
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-xs font-medium text-slate-500" data-mock="true">#039</span>
+                        <button class="opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-red-500">
+                            <i class="far fa-heart" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="text-center mb-4">
+                        <!-- A pink Jigglypuff Pokémon character with large round eyes -->
+                        <img src="https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=200&h=200" 
+                             alt="Jigglypuff" 
+                             class="w-24 h-24 mx-auto rounded-full object-cover bg-pink-50"
+                             data-mock-image="true">
+                    </div>
+                    <div class="text-center">
+                        <h3 class="font-semibold text-lg text-slate-900 mb-1" data-mock="true">Jigglypuff</h3>
+                        <p class="text-sm text-slate-600 mb-3" data-mock="true">0.5m, 5.5kg</p>
+                        <div class="flex justify-center gap-2 mb-4">
+                            <span class="bg-pink-100 text-pink-700 px-3 py-1 rounded-full text-xs font-medium" data-mock="true">Normal</span>
+                            <span class="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-xs font-medium" data-mock="true">Fairy</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div>
+                                <div class="text-xs text-slate-500">HP</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">115</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">ATK</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">45</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">DEF</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">20</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pokemon Card 6 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer group">
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-xs font-medium text-slate-500" data-mock="true">#054</span>
+                        <button class="opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-red-500">
+                            <i class="far fa-heart" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="text-center mb-4">
+                        <!-- A yellow duck-like Psyduck Pokémon character holding its head -->
+                        <img src="https://images.unsplash.com/photo-1544735716-392fe2489ffa?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=200&h=200" 
+                             alt="Psyduck" 
+                             class="w-24 h-24 mx-auto rounded-full object-cover bg-yellow-50"
+                             data-mock-image="true">
+                    </div>
+                    <div class="text-center">
+                        <h3 class="font-semibold text-lg text-slate-900 mb-1" data-mock="true">Psyduck</h3>
+                        <p class="text-sm text-slate-600 mb-3" data-mock="true">0.8m, 19.6kg</p>
+                        <div class="flex justify-center gap-2 mb-4">
+                            <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-medium" data-mock="true">Water</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div>
+                                <div class="text-xs text-slate-500">HP</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">50</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">ATK</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">52</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">DEF</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">48</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pokemon Card 7 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer group">
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-xs font-medium text-slate-500" data-mock="true">#104</span>
+                        <button class="opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-red-500">
+                            <i class="far fa-heart" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="text-center mb-4">
+                        <!-- A brown Cubone Pokémon character wearing a skull helmet -->
+                        <img src="https://images.unsplash.com/photo-1518717758536-85ae29035b6d?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=200&h=200" 
+                             alt="Cubone" 
+                             class="w-24 h-24 mx-auto rounded-full object-cover bg-orange-50"
+                             data-mock-image="true">
+                    </div>
+                    <div class="text-center">
+                        <h3 class="font-semibold text-lg text-slate-900 mb-1" data-mock="true">Cubone</h3>
+                        <p class="text-sm text-slate-600 mb-3" data-mock="true">0.4m, 6.5kg</p>
+                        <div class="flex justify-center gap-2 mb-4">
+                            <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-xs font-medium" data-mock="true">Ground</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div>
+                                <div class="text-xs text-slate-500">HP</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">50</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">ATK</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">50</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">DEF</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">95</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pokemon Card 8 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md hover:scale-[1.02] transition-all duration-200 cursor-pointer group">
+                <div class="p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="text-xs font-medium text-slate-500" data-mock="true">#143</span>
+                        <button class="opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-red-500">
+                            <i class="far fa-heart" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="text-center mb-4">
+                        <!-- A large blue Snorlax Pokémon character sleeping peacefully -->
+                        <img src="https://images.unsplash.com/photo-1574169208507-84376144848b?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=200&h=200" 
+                             alt="Snorlax" 
+                             class="w-24 h-24 mx-auto rounded-full object-cover bg-blue-50"
+                             data-mock-image="true">
+                    </div>
+                    <div class="text-center">
+                        <h3 class="font-semibold text-lg text-slate-900 mb-1" data-mock="true">Snorlax</h3>
+                        <p class="text-sm text-slate-600 mb-3" data-mock="true">2.1m, 460.0kg</p>
+                        <div class="flex justify-center gap-2 mb-4">
+                            <span class="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-xs font-medium" data-mock="true">Normal</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div>
+                                <div class="text-xs text-slate-500">HP</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">160</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">ATK</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">110</div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-500">DEF</div>
+                                <div class="font-semibold text-slate-900" data-mock="true">65</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- @END_MAP )) -->
+        </div>
+        <!-- @END_COMPONENT: PokemonGrid -->
+
+        <!-- @COMPONENT: ResultsInfo [shows current results info] -->
+        <div class="flex items-center justify-between mb-6">
+            <p class="text-slate-600">
+                Showing <span class="font-medium text-slate-900" data-bind="pokemonList.length" data-mock="true">8</span> of 
+                <span class="font-medium text-slate-900" data-bind="totalCount" data-mock="true">1,010</span> Pokémon
+            </p>
+            <div class="text-sm text-slate-500" data-mock="true">
+                Last updated: Just now
+            </div>
+        </div>
+        <!-- @END_COMPONENT: ResultsInfo -->
+
+        <!-- @COMPONENT: Pagination [navigation between pages] -->
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+                <span class="text-sm text-slate-600">Items per page:</span>
+                <select class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-primary focus:border-primary" data-implementation="Change items per page">
+                    <option data-mock="true">8</option>
+                    <option data-mock="true">16</option>
+                    <option data-mock="true">24</option>
+                    <option data-mock="true">48</option>
+                </select>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button class="px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors" data-event="click:previousPage" data-implementation="Navigate to previous page">
+                    <i class="fas fa-chevron-left mr-1" aria-hidden="true"></i>
+                    Previous
+                </button>
+                
+                <div class="flex items-center gap-1">
+                    <button class="px-3 py-2 bg-primary text-white rounded-lg text-sm font-medium" data-mock="true">1</button>
+                    <button class="px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors" data-mock="true">2</button>
+                    <button class="px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors" data-mock="true">3</button>
+                    <span class="px-2 text-slate-500" data-mock="true">...</span>
+                    <button class="px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors" data-bind="totalPages" data-mock="true">127</button>
+                </div>
+                
+                <button class="px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors" data-event="click:nextPage" data-implementation="Navigate to next page">
+                    Next
+                    <i class="fas fa-chevron-right ml-1" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: Pagination -->
+    </main>
+
+    <!-- @COMPONENT: Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div class="col-span-1 md:col-span-2">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="bg-primary rounded-lg p-2">
+                            <i class="fas fa-dragon text-white text-xl" aria-hidden="true"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900">PokéDex</h3>
+                    </div>
+                    <p class="text-slate-600 mb-4 max-w-md">
+                        Explore the world of Pokémon with our comprehensive database. 
+                        Discover stats, types, and abilities of all your favorite Pokémon.
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-slate-400 hover:text-primary transition-colors">
+                            <i class="fab fa-twitter" aria-hidden="true"></i>
+                        </a>
+                        <a href="#" class="text-slate-400 hover:text-primary transition-colors">
+                            <i class="fab fa-github" aria-hidden="true"></i>
+                        </a>
+                        <a href="#" class="text-slate-400 hover:text-primary transition-colors">
+                            <i class="fab fa-discord" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-slate-900 mb-4">Features</h4>
+                    <ul class="space-y-2 text-sm text-slate-600">
+                        <li><a href="#" class="hover:text-primary transition-colors">Search Pokémon</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Type Filters</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Stats Comparison</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Favorites</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-slate-900 mb-4">Resources</h4>
+                    <ul class="space-y-2 text-sm text-slate-600">
+                        <li><a href="#" class="hover:text-primary transition-colors">API Documentation</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Type Chart</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Move Database</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Support</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-slate-200 mt-8 pt-8 text-center text-sm text-slate-600">
+                <p>&copy; 2024 PokéDex. Built with ❤️ using PokéAPI. Not affiliated with Nintendo or Game Freak.</p>
+            </div>
+        </div>
+    </footer>
+    <!-- @END_COMPONENT: Footer -->
+
+    <script>
+        (function() {
+            // TODO: Implement API integration with PokéAPI
+            // TODO: Add loading states management
+            // TODO: Implement error handling and retry logic
+            // TODO: Add search and filter functionality
+            // TODO: Implement pagination logic
+            // TODO: Add favorites functionality with local storage
+            // TODO: Implement responsive image loading and caching
+            // TODO: Add keyboard navigation support
+            // TODO: Implement advanced filtering (by stats, abilities, etc.)
+            // TODO: Add Pokemon detail modal/page
+            
+            console.log('PokéDex application initialized');
+            console.log('This is a design mockup - implement actual functionality using PokéAPI');
+            console.log('Recommended API endpoint: https://pokeapi.co/api/v2/pokemon/');
+        })();
+    </script>
+</body>
+</html>
